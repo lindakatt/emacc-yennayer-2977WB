@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yennayer 2977 Wish Board — EMACC</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            espresso: '#2F2623',
+            espressoDark: '#1E1715',
+            parchment: '#F7F6F2',
+            kraft: '#DFC79E',
+            kraftDark: '#C9AE82',
+            cream: '#FFFDF7',
+            stickyCream: '#F4E3A8',
+            stickyWhite: '#FFFFFF',
+            stickyBlush: '#EBD5D2',
+            stickySage: '#CFE3DB',
+            stickySky: '#D5E7F2',
+            stickyLavender: '#E2DAEF',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Fraunces', 'Georgia', 'serif'],
+            note: ['Caveat', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Soft off-white dot-grid board surface matching the desktop reference */
+    .dotted-board {
+      background-color: #F7F6F2;
+      background-image: radial-gradient(#D5D0C7 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+    }
+
+    /* Warm kraft / tan framed panel around the composer */
+    .kraft-panel {
+      background: linear-gradient(180deg, #E5CFA9 0%, #D9BE92 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 14px 30px -14px rgba(47, 38, 35, 0.28);
+    }
+
+    /* Realistic 3D reddish-brown pushpin */
+    .pin-head {
+      background: radial-gradient(circle at 32% 28%, #C97B63 0%, #7E4132 52%, #3A1E17 100%);
+      box-shadow:
+        0 3px 6px rgba(47, 38, 35, 0.4),
+        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+
+    /* Sticky note card elevation */
+    .sticky-card {
+      box-shadow:
+        0 8px 20px -10px rgba(47, 38, 35, 0.18),
+        0 2px 5px -1px rgba(47, 38, 35, 0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sticky-card:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 14px 28px -12px rgba(47, 38, 35, 0.24),
+        0 4px 10px -2px rgba(47, 38, 35, 0.12);
+    }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-anim {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="dotted-board text-espresso min-h-screen flex flex-col selection:bg-espresso selection:text-cream">
+
+  <!-- Header & Action Buttons Row matching reference screenshot -->
+  <header class="bg-parchment/95 backdrop-blur-sm border-b border-espresso/12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+      <div class="flex items-center gap-4">
+        <div class="flex flex-col items-center gap-1.5 shrink-0">
+          <button
+            id="logoUploadTrigger"
+            type="button"
+            title="Click to upload or replace the EMACC logo"
+            aria-label="Upload or replace EMACC logo"
+            class="group relative w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full border-2 border-espresso bg-white p-0.5 overflow-hidden shadow-sm focus:outline-none focus:ring-2 focus:ring-espresso/40 cursor-pointer"
+          >
+            <img
+              id="logoImg"
+              alt="English Media and Communication Club Logo"
+              class="hidden w-full h-full object-cover rounded-full"
+            />
+            <svg
+              id="logoFallbackSvg"
+              viewBox="0 0 80 80"
+              class="w-full h-full rounded-full text-espresso"
+              aria-hidden="true"
+            >
+              <circle cx="40" cy="40" r="37" fill="#FFFDF7" stroke="currentColor" stroke-width="2.5" />
+              <circle cx="40" cy="40" r="31" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="3 2" />
+              <path d="M40 18 L55 25 L52 45 C50 54 45 59 40 62 C35 59 30 54 28 45 L25 25 Z" fill="#2F2623" />
+              <path d="M40 28 V52 M31 35 L40 44 L49 35" stroke="#FFFDF7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+              <text x="40" y="72" text-anchor="middle" font-size="7.5" font-weight="700" fill="currentColor" letter-spacing="1.2">EMACC</text>
+            </svg>
+            <span class="pointer-events-none absolute inset-0 rounded-full bg-espresso/75 text-cream text-[10px] font-bold uppercase tracking-wider flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+              Change
+            </span>
+          </button>
+          <button
+            id="uploadLogoBtn"
+            type="button"
+            class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-espresso border border-espresso/20 hover:bg-espresso/5 transition"
+          >
+            Upload Logo
+          </button>
+          <input id="logoFileInput" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div class="min-w-0">
+          <p class="text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase text-espresso/75">
+            YENNAYER 2977 · AMAZIGH NEW YEAR
+          </p>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
+            Wish Board — EMACC
+          </h1>
+          <p class="text-xs sm:text-sm text-espresso/75 mt-0.5">
+            English Media and Communication Club · Share a wish anonymously or with your name
+          </p>
+        </div>
+      </div>
+
+      <!-- Action Buttons Row directly under header -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="copyLinkBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-espresso border border-espresso/20 hover:bg-espresso/5 active:scale-[0.98] transition shadow-xs"
+        >
+          Copy Link
+        </button>
+        <button
+          id="exportJsonBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-espresso border border-espresso/20 hover:bg-espresso/5 active:scale-[0.98] transition shadow-xs"
+        >
+          Export JSON
+        </button>
+        <button
+          id="importJsonBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-espresso border border-espresso/20 hover:bg-espresso/5 active:scale-[0.98] transition shadow-xs"
+        >
+          Import JSON
+        </button>
+        <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+        <button
+          id="toggleComposerBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-espresso text-cream hover:bg-espressoDark active:scale-[0.98] transition shadow-xs"
+        >
+          + Write on Note
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Board -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+    <!-- Centered Kraft Corkboard Panel with Sticky Composer -->
+    <section id="composerSection" class="flex justify-center">
+      <div class="kraft-panel relative w-full max-w-xl rounded-3xl p-4 sm:p-6 border border-kraftDark/60">
+        <!-- Top Center 3D Pushpin -->
+        <div class="pin-head w-5 h-5 rounded-full absolute -top-2.5 left-1/2 -translate-x-1/2 z-10" aria-hidden="true"></div>
+
+        <form id="wishForm" class="rounded-2xl bg-stickyCream border border-espresso/15 p-5 sm:p-6 shadow-sm transition-colors duration-200">
+          <!-- Top Bar: NEW STICKY WISH pill, Tifinagh Z, Hide button -->
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-kraft/85 text-espresso text-[11px] font-bold tracking-wider uppercase">
+              NEW STICKY WISH
+            </span>
+            <div class="flex items-center gap-2.5">
+              <span class="text-xl font-bold text-espresso/80 select-none" aria-hidden="true">ⵣ</span>
+              <button
+                id="hideComposerBtn"
+                type="button"
+                class="px-3 py-1 rounded-lg bg-white/85 border border-espresso/15 text-xs font-semibold text-espresso hover:bg-white transition"
+              >
+                Hide
+              </button>
+            </div>
+          </div>
+
+          <!-- Handwritten Textarea -->
+          <div class="rounded-xl bg-cream/95 border border-espresso/15 p-3.5 focus-within:ring-2 focus-within:ring-espresso/30">
+            <textarea
+              id="wishInput"
+              rows="4"
+              maxlength="280"
+              required
+              placeholder="Write your Yennayer 2977 wish here..."
+              class="w-full bg-transparent font-note text-2xl leading-snug text-espresso placeholder:text-espresso/45 focus:outline-none resize-y min-h-[112px]"
+            ></textarea>
+            <div class="mt-2 pt-2 border-t border-espresso/10 flex items-center justify-between text-[11px] sm:text-xs text-espresso/65">
+              <span>Anonymous by default — add a name if you like.</span>
+              <span id="charCounter" class="font-medium tabular-nums">0 / 280</span>
+            </div>
+          </div>
+
+          <!-- Name (Optional) -->
+          <div class="mt-4 space-y-1">
+            <label for="authorInput" class="block text-[11px] font-bold tracking-wider uppercase text-espresso/75">
+              NAME (OPTIONAL)
+            </label>
+            <input
+              id="authorInput"
+              type="text"
+              maxlength="40"
+              placeholder="Anonymous"
+              class="w-full rounded-xl bg-cream/95 border border-espresso/15 px-3.5 py-2.5 text-sm text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-espresso/30"
+            />
+          </div>
+
+          <!-- Language / Tag -->
+          <div class="mt-4 space-y-1">
+            <label for="tagSelect" class="block text-[11px] font-bold tracking-wider uppercase text-espresso/75">
+              LANGUAGE / TAG
+            </label>
+            <div class="relative">
+              <select
+                id="tagSelect"
+                class="w-full appearance-none rounded-xl bg-cream/95 border border-espresso/15 px-3.5 py-2.5 pr-9 text-sm font-semibold text-espresso uppercase focus:outline-none focus:ring-2 focus:ring-espresso/30 cursor-pointer"
+              >
+                <option value="TAMAZIGHT" selected>TAMAZIGHT</option>
+                <option value="ENGLISH">ENGLISH</option>
+                <option value="FRANÇAIS">FRANÇAIS</option>
+                <option value="TIWIZI">TIWIZI</option>
+              </select>
+              <svg class="w-4 h-4 text-espresso/70 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </div>
+          </div>
+
+          <!-- Note Color Swatches -->
+          <div class="mt-4 space-y-2">
+            <span class="block text-[11px] font-bold tracking-wider uppercase text-espresso/75">
+              NOTE COLOR
+            </span>
+            <div id="colorSwatches" class="flex flex-wrap items-center gap-2.5" role="radiogroup" aria-label="Note color"></div>
+          </div>
+
+          <!-- Full-width Dark Pill Pin Wish Button -->
+          <button
+            type="submit"
+            class="mt-5 w-full py-3 rounded-xl bg-espresso text-cream font-semibold text-sm hover:bg-espressoDark active:scale-[0.99] transition shadow-sm"
+          >
+            Pin Wish
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Centered Filter Pills + Status Bar -->
+    <section class="space-y-4">
+      <div id="filterBar" class="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Filter wishes">
+        <button data-filter="ALL" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-espresso text-cream transition">ALL</button>
+        <button data-filter="TAMAZIGHT" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-white text-espresso border border-espresso/15 hover:bg-espresso/5 transition">TAMAZIGHT</button>
+        <button data-filter="ENGLISH" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-white text-espresso border border-espresso/15 hover:bg-espresso/5 transition">ENGLISH</button>
+        <button data-filter="FRANÇAIS" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-white text-espresso border border-espresso/15 hover:bg-espresso/5 transition">FRANÇAIS</button>
+        <button data-filter="TIWIZI" class="filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-white text-espresso border border-espresso/15 hover:bg-espresso/5 transition">TIWIZI</button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-espresso/75 px-1">
+        <p id="statusCount" class="font-medium">Showing 4 wishes (4 total)</p>
+        <div class="flex items-center gap-3">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search wishes... (/)"
+            aria-label="Search wishes"
+            class="w-40 sm:w-52 rounded-full bg-white/90 border border-espresso/15 px-3 py-1 text-xs text-espresso placeholder:text-espresso/45 focus:outline-none focus:ring-2 focus:ring-espresso/25"
+          />
+          <button
+            id="restoreSampleBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-white border border-espresso/15 text-xs font-semibold text-espresso hover:bg-espresso/5 transition"
+          >
+            Restore Sample
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Column Sticky Notes Grid -->
+      <div id="wishGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pt-1"></div>
+
+      <div id="emptyState" class="hidden text-center py-14 px-6 rounded-2xl bg-white/80 border border-dashed border-espresso/20">
+        <p class="font-serif text-lg font-bold text-espresso">No wishes match this view</p>
+        <p class="text-xs sm:text-sm text-espresso/70 mt-1">Try another tag, clear your search, or click “+ Write on Note”.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden toast-anim">
+    <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-espresso text-cream text-xs sm:text-sm font-medium shadow-lg">
+      <span>ⵣ</span>
+      <span id="toastMessage">Copied!</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'emacc_yennayer_2977_board_v2';
+
+      const COLORS = [
+        { id: 'cream', hex: '#F4E3A8', label: 'Warm Cream' },
+        { id: 'white', hex: '#FFFFFF', label: 'White' },
+        { id: 'blush', hex: '#EBD5D2', label: 'Soft Blush' },
+        { id: 'sage', hex: '#CFE3DB', label: 'Mint' },
+        { id: 'sky', hex: '#D5E7F2', label: 'Sky Blue' },
+        { id: 'lavender', hex: '#E2DAEF', label: 'Lavender' },
+      ];
+
+      const SAMPLE_WISHES = [
+        {
+          id: 'sample-1',
+          tag: 'TAMAZIGHT',
+          text: 'Aseggas Ameggaz 2977! May our harvests, voices, and friendships flourish across every valley.',
+          author: 'Yasmine',
+          color: '#F4E3A8',
+          likes: 14,
+          liked: false,
+        },
+        {
+          id: 'sample-2',
+          tag: 'ENGLISH',
+          text: 'May EMACC keep telling bold stories, bridging cultures, and going up and beyond in 2977.',
+          author: 'Anonymous',
+          color: '#D5E7F2',
+          likes: 11,
+          liked: false,
+        },
+        {
+          id: 'sample-3',
+          tag: 'TIWIZI',
+          text: 'Tiwizi of kindness: let us show up for one another, share warmth, and protect our memory.',
+          author: 'Karim',
+          color: '#CFE3DB',
+          likes: 9,
+          liked: false,
+        },
+        {
+          id: 'sample-4',
+          tag: 'FRANÇAIS',
+          text: 'Bonne année amazighe 2977 ! Santé, paix, créativité et belles rencontres au sein de notre communauté.',
+          author: 'Anonymous',
+          color: '#EBD5D2',
+          likes: 7,
+          liked: false,
+        },
+      ];
+
+      let selectedColor = COLORS[0].hex;
+      let activeFilter = 'ALL';
+      let searchQuery = '';
+      let wishes = loadWishes();
+
+      const composerSection = document.getElementById('composerSection');
+      const toggleComposerBtn = document.getElementById('toggleComposerBtn');
+      const hideComposerBtn = document.getElementById('hideComposerBtn');
+      const wishForm = document.getElementById('wishForm');
+      const wishInput = document.getElementById('wishInput');
+      const authorInput = document.getElementById('authorInput');
+      const tagSelect = document.getElementById('tagSelect');
+      const charCounter = document.getElementById('charCounter');
+      const colorSwatches = document.getElementById('colorSwatches');
+      const filterBar = document.getElementById('filterBar');
+      const statusCount = document.getElementById('statusCount');
+      const searchInput = document.getElementById('searchInput');
+      const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+      const wishGrid = document.getElementById('wishGrid');
+      const emptyState = document.getElementById('emptyState');
+      const copyLinkBtn = document.getElementById('copyLinkBtn');
+      const exportJsonBtn = document.getElementById('exportJsonBtn');
+      const importJsonBtn = document.getElementById('importJsonBtn');
+      const importJsonInput = document.getElementById('importJsonInput');
+      const logoUploadTrigger = document.getElementById('logoUploadTrigger');
+      const uploadLogoBtn = document.getElementById('uploadLogoBtn');
+      const logoFileInput = document.getElementById('logoFileInput');
+      const logoImg = document.getElementById('logoImg');
+      const logoFallbackSvg = document.getElementById('logoFallbackSvg');
+      const LOGO_STORAGE_KEY = 'emacc_yennayer_2977_custom_logo_v1';
+
+      function applySavedLogo() {
+        try {
+          const savedDataUrl = localStorage.getItem(LOGO_STORAGE_KEY);
+          if (savedDataUrl && savedDataUrl.startsWith('data:image/')) {
+            logoImg.src = savedDataUrl;
+            logoImg.classList.remove('hidden');
+            logoFallbackSvg.classList.add('hidden');
+            return;
+          }
+        } catch {
+          // Ignore storage read errors and keep fallback SVG
+        }
+        logoImg.removeAttribute('src');
+        logoImg.classList.add('hidden');
+        logoFallbackSvg.classList.remove('hidden');
+      }
+
+      function handleLogoFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (!dataUrl.startsWith('data:image/')) {
+            showToast('Could not read logo image.');
+            return;
+          }
+          logoImg.onload = () => {
+            logoImg.classList.remove('hidden');
+            logoFallbackSvg.classList.add('hidden');
+            try {
+              localStorage.setItem(LOGO_STORAGE_KEY, dataUrl);
+            } catch {
+              showToast('Logo shown for this session (storage full).');
+              return;
+            }
+            showToast('EMACC logo updated!');
+          };
+          logoImg.onerror = () => {
+            applySavedLogo();
+            showToast('Invalid image file.');
+          };
+          logoImg.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      logoUploadTrigger.addEventListener('click', () => logoFileInput.click());
+      uploadLogoBtn.addEventListener('click', () => logoFileInput.click());
+      logoFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) handleLogoFile(file);
+        logoFileInput.value = '';
+      });
+
+      function decodeHashWishes() {
+        try {
+          const h = window.location.hash || '';
+          const match = h.match(/wishes=([^&]+)/);
+          if (!match) return null;
+          const json = decodeURIComponent(escape(atob(match[1])));
+          const arr = JSON.parse(json);
+          return Array.isArray(arr) && arr.length ? arr : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function syncHashWishes() {
+        try {
+          const payload = wishes.slice(0, 30).map((w) => ({
+            id: w.id,
+            tag: w.tag,
+            text: w.text,
+            author: w.author,
+            color: w.color,
+            likes: w.likes,
+            liked: false,
+          }));
+          const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          history.replaceState(null, '', '#wishes=' + encoded);
+        } catch {
+          // Ignore hash encoding errors
+        }
+      }
+
+      function loadWishes() {
+        const fromHash = decodeHashWishes();
+        if (fromHash) return fromHash;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return SAMPLE_WISHES.map((w) => ({ ...w }));
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length ? parsed : SAMPLE_WISHES.map((w) => ({ ...w }));
+        } catch {
+          return SAMPLE_WISHES.map((w) => ({ ...w }));
+        }
+      }
+
+      function saveWishes() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+        } catch {}
+        syncHashWishes();
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = message;
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.add('hidden'), 2400);
+      }
+
+      function escapeHTML(str) {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function renderSwatches() {
+        colorSwatches.innerHTML = '';
+        COLORS.forEach((c) => {
+          const selected = c.hex === selectedColor;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', String(selected));
+          btn.setAttribute('aria-label', c.label);
+          btn.style.backgroundColor = c.hex;
+          btn.className = [
+            'w-8 h-8 rounded-full transition transform active:scale-90',
+            selected
+              ? 'ring-2 ring-espresso ring-offset-2 ring-offset-stickyCream scale-105'
+              : 'border border-espresso/20 hover:scale-105',
+          ].join(' ');
+          btn.addEventListener('click', () => {
+            selectedColor = c.hex;
+            wishForm.style.backgroundColor = c.hex;
+            renderSwatches();
+          });
+          colorSwatches.appendChild(btn);
+        });
+      }
+
+      function renderGrid() {
+        const q = searchQuery.trim().toLowerCase();
+        const visible = wishes.filter((w) => {
+          const matchesTag = activeFilter === 'ALL' || w.tag === activeFilter;
+          const matchesQuery =
+            !q ||
+            w.text.toLowerCase().includes(q) ||
+            (w.author || '').toLowerCase().includes(q) ||
+            w.tag.toLowerCase().includes(q);
+          return matchesTag && matchesQuery;
+        });
+
+        statusCount.textContent = `Showing ${visible.length} ${visible.length === 1 ? 'wish' : 'wishes'} (${wishes.length} total)`;
+
+        wishGrid.innerHTML = '';
+        if (visible.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        visible.forEach((w) => {
+          const card = document.createElement('article');
+          card.className = 'sticky-card relative rounded-2xl p-5 pt-6 border border-espresso/12 flex flex-col justify-between min-h-[210px]';
+          card.style.backgroundColor = w.color || '#F4E3A8';
+
+          card.innerHTML = `
+            <div class="pin-head w-4 h-4 rounded-full absolute -top-2 left-1/2 -translate-x-1/2" aria-hidden="true"></div>
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="px-2.5 py-0.5 rounded-full bg-espresso/10 text-espresso text-[10px] font-bold tracking-wider uppercase">
+                  ${escapeHTML(w.tag)}
+                </span>
+                <span class="text-base font-bold text-espresso/65 select-none">ⵣ</span>
+              </div>
+              <p class="font-note text-2xl leading-snug text-espresso break-words">
+                ${escapeHTML(w.text)}
+              </p>
+            </div>
+            <div class="mt-5 pt-2.5 flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-espresso/80 truncate">
+                — ${escapeHTML(w.author || 'Anonymous')}
+              </span>
+              <button
+                type="button"
+                data-id="${w.id}"
+                class="like-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition ${
+                  w.liked ? 'bg-espresso text-cream' : 'bg-white/75 text-espresso hover:bg-white'
+                }"
+              >
+                <span>♥</span>
+                <span>${w.likes ?? 0}</span>
+              </button>
+            </div>
+          `;
+          wishGrid.appendChild(card);
+        });
+      }
+
+      // Composer toggle
+      function setComposerVisible(show) {
+        composerSection.classList.toggle('hidden', !show);
+        if (show) wishInput.focus();
+      }
+      toggleComposerBtn.addEventListener('click', () => setComposerVisible(true));
+      hideComposerBtn.addEventListener('click', () => setComposerVisible(false));
+
+      // Character counter
+      wishInput.addEventListener('input', () => {
+        charCounter.textContent = `${wishInput.value.length} / 280`;
+      });
+
+      // Pin Wish
+      wishForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = wishInput.value.trim();
+        if (!text) return;
+
+        const newWish = {
+          id: `wish-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          tag: tagSelect.value,
+          text,
+          author: authorInput.value.trim() || 'Anonymous',
+          color: selectedColor,
+          likes: 0,
+          liked: false,
+        };
+
+        wishes.unshift(newWish);
+        saveWishes();
+        renderGrid();
+        wishInput.value = '';
+        authorInput.value = '';
+        charCounter.textContent = '0 / 280';
+        showToast('Wish pinned to the board!');
+      });
+
+      // Heart toggle
+      wishGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.like-btn');
+        if (!btn) return;
+        const item = wishes.find((w) => w.id === btn.dataset.id);
+        if (!item) return;
+        item.liked = !item.liked;
+        item.likes = Math.max(0, (item.likes || 0) + (item.liked ? 1 : -1));
+        saveWishes();
+        renderGrid();
+      });
+
+      // Filter pills
+      filterBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        activeFilter = btn.dataset.filter;
+        filterBar.querySelectorAll('.filter-btn').forEach((el) => {
+          const isActive = el.dataset.filter === activeFilter;
+          el.className = isActive
+            ? 'filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-espresso text-cream transition'
+            : 'filter-btn px-4 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-white text-espresso border border-espresso/15 hover:bg-espresso/5 transition';
+        });
+        renderGrid();
+      });
+
+      // Search & shortcut
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderGrid();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      // Restore Sample
+      restoreSampleBtn.addEventListener('click', () => {
+        wishes = SAMPLE_WISHES.map((w) => ({ ...w }));
+        saveWishes();
+        renderGrid();
+        showToast('Restored 4 sample wishes.');
+      });
+
+      // Copy Link (with shareable hash)
+      copyLinkBtn.addEventListener('click', () => {
+        syncHashWishes();
+        const ta = document.createElement('textarea');
+        ta.value = window.location.href;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Shareable link copied!');
+      });
+
+      // Export JSON
+      exportJsonBtn.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(wishes, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'yennayer-2977-wish-board-emacc.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported wishes JSON.');
+      });
+
+      // Import JSON
+      importJsonBtn.addEventListener('click', () => importJsonInput.click());
+      importJsonInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '[]'));
+            if (!Array.isArray(parsed)) throw new Error('Invalid format');
+            wishes = parsed.map((item, i) => ({
+              id: String(item.id || `imported-${Date.now()}-${i}`),
+              tag: ['TAMAZIGHT', 'ENGLISH', 'FRANÇAIS', 'TIWIZI'].includes(item.tag) ? item.tag : 'TAMAZIGHT',
+              text: String(item.text || '').slice(0, 280),
+              author: String(item.author || 'Anonymous').slice(0, 40),
+              color: item.color || '#F4E3A8',
+              likes: Number(item.likes) || 0,
+              liked: Boolean(item.liked),
+            })).filter((w) => w.text.trim().length > 0);
+            saveWishes();
+            renderGrid();
+            showToast(`Imported ${wishes.length} wishes.`);
+          } catch {
+            showToast('Could not import JSON file.');
+          }
+        };
+        reader.readAsText(file);
+        importJsonInput.value = '';
+      });
+
+      renderSwatches();
+      applySavedLogo();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
